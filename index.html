@@ -1,0 +1,210 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>StockDiff · Inventaire clair</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#102c3f;background:#f4f7fa;line-height:1.5;--navy:#123c4c;--teal:#087b70;--line:#dce6ec;--white:#fff}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;font-weight:700;padding:.8rem 1rem}header{background:linear-gradient(115deg,#102f40,#164c54);color:#fff;padding:1.6rem max(1rem,calc((100vw - 1120px)/2)) 2rem}header small{color:#b6ddd5;font-weight:700;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(2rem,4vw,3.1rem);margin:.2rem 0}header p{max-width:650px;margin:.4rem 0;color:#dbe8e9}main{max-width:1120px;margin:auto;padding:1.25rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}.panel{min-width:0;overflow-wrap:anywhere;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:1.3rem;box-shadow:0 7px 22px #18313d08}h2{font-size:1.17rem;margin:0 0 .6rem}h3{font-size:.98rem;margin:0 0 .4rem}.hint{color:#526a7d;font-size:.91rem}.row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.uploads{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:1rem 0}.upload{border:1px dashed #93b5bb;padding:1rem;border-radius:13px;background:#f6fbfb;min-width:0}.upload label{display:block;font-weight:700;margin-bottom:.4rem}.upload input{width:100%;font-size:.88rem}.primary{background:var(--teal);color:white}.secondary{background:#e6f0f0;color:#134d49}.outline{background:#fff;border:1px solid var(--line);color:var(--navy)}button:disabled{opacity:.45;cursor:not-allowed}.badge{display:inline-block;padding:.27rem .65rem;border-radius:99px;background:#d8f5e9;color:#08644a;font-size:.75rem;font-weight:750}.danger{background:#fff0ef;color:#9a2421;border:1px solid #f3c0bb;padding:.8rem;border-radius:9px}.success{color:#085e46;background:#e6f7ee;padding:.8rem;border-radius:9px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.75rem;margin:.85rem 0}.metric{padding:1rem;background:#f7fafb;border:1px solid var(--line);border-radius:12px;min-width:0}.metric strong{font-size:1.35rem;overflow-wrap:anywhere;display:block;color:var(--navy)}.metric small{font-size:.8rem;color:#58717c}.metric.alert strong{color:#ad3c33}.tablewrap{min-width:0;max-width:100%;overflow:auto;max-height:460px;margin-top:.75rem;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;font-size:.87rem;min-width:850px}th,td{text-align:left;padding:.68rem .65rem;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#edf4f6;color:#31535e;position:sticky;top:0}td.num{text-align:right;font-variant-numeric:tabular-nums}.status{font-size:.74rem;padding:.25rem .55rem;border-radius:8px;background:#f1f3f5;font-weight:700}.CONFORME{background:#e0f5e9;color:#126046}.MANQUANT{background:#fce7e5;color:#a22d23}.EXCEDENT{background:#e5f0ff;color:#205995}.NON_COMPTE,.HORS_REFERENTIEL,.UNITE_INCOMPATIBLE{background:#fff3d8;color:#896112}.hide{display:none!important}select{border:1px solid var(--line);padding:.6rem;border-radius:8px;max-width:100%;background:#fff}footer{text-align:center;color:#667b85;font-size:.82rem;padding:1.2rem}.small{font-size:.82rem}.disclaimer{background:#fffbea;border:1px solid #e8d891;padding:.8rem;border-radius:9px;color:#655415}@media(max-width:500px){main{padding:.7rem}.panel{padding:.95rem}.uploads{grid-template-columns:1fr}.row button{width:100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><header><small>STOCKDIFF · 0.2.0</small><h1>Un inventaire, sans ambiguïté.</h1><p>Comparez le stock théorique et le comptage physique. Identifiez les écarts, les lignes oubliées et les unités incompatibles, avant toute correction.</p><span class="badge">100 % local · Aucun compte · Aucun transfert</span></header><main>
+<section class="panel"><h2>1. Importer les deux inventaires</h2><p class="hint">Formats CSV UTF-8. Identifiant commun : SKU + emplacement. Quantité à 3 décimales maximum. Les unités doivent être identiques.</p><div class="uploads"><div class="upload"><label for="theoretical">Stock théorique</label><input id="theoretical" type="file" accept=".csv,text/csv"><div id="tname" class="hint small">Aucun fichier sélectionné</div></div><div class="upload"><label for="physical">Comptage physique</label><input id="physical" type="file" accept=".csv,text/csv"><div id="pname" class="hint small">Aucun fichier sélectionné</div></div></div><div class="row"><label for="delimiter">Séparateur :</label><select id="delimiter"><option value=";">Point-virgule (;)</option><option value=",">Virgule (,)</option><option value="tab">Tabulation</option></select><button id="compare" class="primary">Comparer les stocks</button><button id="demo" class="secondary">Essayer la démonstration</button><button id="reset" class="outline">Réinitialiser</button></div><div class="row" style="margin-top:.8rem"><label>Date stock théorique <input type="date" id="snapshotDate"></label><label>Date comptage <input type="date" id="countDate"></label><label><input type="checkbox" id="allowBlank" checked> Quantités vides = non comptées</label></div><div class="row" style="margin-top:.8rem"><button id="mapping" class="outline">Associer les colonnes</button><button id="blind" class="outline">Fiche de comptage à l’aveugle</button><input id="locationBlind" placeholder="Emplacement (facultatif)" aria-label="Emplacement de la fiche"></div><div id="mappingPanel" class="uploads hide"></div><p class="hint">En-têtes requis : <code>sku;emplacement;unite;quantite</code>. Coût unitaire facultatif dans le stock théorique : <code>cout_unitaire_fcfa</code>.</p><div id="message" role="status" aria-live="polite"></div></section>
+<section id="results" class="panel hide"><h2>2. Résultats du rapprochement</h2><div id="metrics" class="stats"></div><div class="disclaimer" id="notice"></div><p id="cutoff" class="hint"></p><h3>Priorités par emplacement</h3><div id="locations" class="hint"></div><h3 style="margin-top:1rem">Écarts valorisés prioritaires</h3><div id="top" class="hint"></div><h3 style="margin-top:1rem">Transferts possibles à vérifier</h3><div id="transfers" class="hint"></div><div class="row" style="margin-top:1rem"><button id="recount" class="outline">Fiche de recomptage</button><button id="proposals" class="outline">Propositions pour validation</button><button id="manifest" class="outline">Rapport d’audit JSON</button></div><div class="row" style="margin-top:1rem"><label for="filter">Afficher :</label><select id="filter"><option value="ALL">Toutes les lignes</option><option value="DIFF">Anomalies / écarts uniquement</option></select><button class="primary" id="download">Exporter le rapport CSV</button></div><div class="row" style="margin-top:.6rem"><button class="outline" id="prev">Page précédente</button><button class="outline" id="next">Page suivante</button><div class="hint small" id="tableCount"></div></div><div class="tablewrap"><table><thead><tr><th>SKU</th><th>Emplacement</th><th>Unité théorique</th><th>Unité physique</th><th>Théorique</th><th>Physique</th><th>Écart</th><th>Statut</th><th>Valeur écart FCFA</th></tr></thead><tbody id="body"></tbody></table></div></section>
+<section class="panel"><h2>Règles de gestion</h2><p><b>Non compté ≠ zéro.</b> Un article absent du comptage ne devient jamais une perte automatique. Un article hors référentiel reste à vérifier. Une différence d’unité bloque le calcul de l’écart. Aucun doublon n’est fusionné automatiquement.</p><p class="hint">Les écarts connus sont calculés physique − théorique. La valorisation nette est indicative, limitée aux lignes comparables ayant un coût. L’outil ne modifie pas le stock et ne remplace pas un inventaire contrôlé.</p></section></main><footer>Projet indépendant • Version 0.2.0 • Utilisation hors ligne • Données de démonstration fictives</footer>
+<script>
+// StockDiff — reconciliation of inventory snapshots. Pure functions, no I/O.
+const STATUSES=Object.freeze({MATCH:'CONFORME',SHORT:'MANQUANT',OVER:'EXCEDENT',UNCOUNTED:'NON_COMPTE',UNKNOWN:'HORS_REFERENTIEL',UNIT:'UNITE_INCOMPATIBLE'});
+function parseCSV(text,delimiter=';',required=[],withHeaders=false){
+ if(typeof text!=='string'||text.length>5_000_000)throw Error('CSV vide ou supérieur à 5 Mo.');
+ if(![';',',','\t'].includes(delimiter))throw Error('Séparateur invalide.');
+ text=text.replace(/^\uFEFF/,'');
+ let rows=[],row=[],cell='',quoted=false,closed=false;
+ const pushCell=()=>{if(cell.length>10000)throw Error('Cellule trop longue.');row.push(cell);cell='';closed=false};
+ const pushRow=()=>{pushCell();if(row.some(x=>x.trim()!==''))rows.push(row);row=[];if(rows.length>10001)throw Error('Maximum 10 000 lignes de données.')};
+ for(let i=0;i<text.length;i++){
+  let c=text[i];
+  if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else{quoted=false;closed=true}}else cell+=c;continue}
+  if(closed&&![delimiter,'\r','\n'].includes(c))throw Error('Caractère après guillemet fermant, ligne '+(rows.length+1));
+  if(c==='"'){if(cell.length)throw Error('Guillemet mal placé.');quoted=true}
+  else if(c===delimiter)pushCell();
+  else if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow()}
+  else cell+=c;
+ }
+ if(quoted)throw Error('Champ entre guillemets non fermé.');
+ if(row.length||cell.length||closed)pushRow();
+ if(!rows.length)throw Error('CSV vide.');
+ const headers=rows.shift().map(x=>x.trim().toLowerCase().normalize('NFC'));
+ if(headers.some(x=>!x)||new Set(headers).size!==headers.length)throw Error('En-têtes vides ou dupliqués.');
+ if(required.some(h=>!headers.includes(h)))throw Error('En-tête obligatoire manquant : '+required.filter(h=>!headers.includes(h)).join(', '));
+ const records=rows.map((vals,i)=>{if(vals.length!==headers.length)throw Error('Nombre de colonnes incorrect à la ligne '+(i+2));return Object.fromEntries(headers.map((h,j)=>[h,vals[j]]))});
+ return withHeaders?{headers,records}:records;
+}
+function scaledQuantity(raw){
+ const s=String(raw??'').trim();if(!/^\d{1,9}(?:[.,]\d{1,3})?$/.test(s))throw Error('Quantité non négative requise (max. 3 décimales, sans séparateur de milliers).');
+ const [n,f='']=s.replace(',','.').split('.');return BigInt(n)*1000n+BigInt(f.padEnd(3,'0'));
+}
+function formatScaled(x){
+ if(x===null||x===undefined)return '';
+ const neg=x<0n;x=neg?-x:x;const frac=String(x%1000n).padStart(3,'0').replace(/0+$/,'');
+ return (neg?'-':'')+String(x/1000n)+(frac?'.'+frac:'');
+}
+function cost(raw){
+ const s=String(raw??'').trim();if(!s)return null;if(!/^\d{1,10}$/.test(s))throw Error('Coût unitaire FCFA entier non négatif requis.');return BigInt(s)
+}
+const id=(x,label)=>{x=String(x??'').trim().normalize('NFC');if(!x||x.length>150||/[\u0000-\u001f]/.test(x))throw Error(label+' obligatoire, 150 caractères maximum.');return x};
+const key=(sku,location)=>JSON.stringify([sku,location]);
+function validated(rows,kind,allowBlank=false){
+ if(!Array.isArray(rows)||rows.length>10000)throw Error('Liste de lignes invalide.');
+ let map=new Map();
+ rows.forEach((row,i)=>{
+  let sku,location,unit,qty,c;
+  try{sku=id(row.sku,'SKU');location=id(row.emplacement,'Emplacement');unit=id(row.unite,'Unité');qty=allowBlank&&kind==='Comptage physique'&&String(row.quantite??'').trim()===''?null:scaledQuantity(row.quantite);c=kind==='Stock théorique'?cost(row.cout_unitaire_fcfa):null}
+  catch(e){throw Error(kind+' ligne '+(i+2)+' : '+e.message)}
+  let k=key(sku,location);
+  if(map.has(k))throw Error(kind+' ligne '+(i+2)+' : doublon SKU/emplacement '+sku+' / '+location+'. Agréger ou corriger explicitement avant rapprochement.');
+  map.set(k,{sku,location,unit,qty,cost:c});
+ });
+ return map
+}
+function reconcile(theoretical,counted,{allowBlank=false}={}){
+ const t=validated(theoretical,'Stock théorique'),p=validated(counted,'Comptage physique',allowBlank);
+ const lines=[];let knownValue=0n,valued=0,unvalued=0;const counts=Object.fromEntries(Object.values(STATUSES).map(s=>[s,0]));
+ for(const k of new Set([...t.keys(),...p.keys()])){
+  const a=t.get(k),b=p.get(k);let status,delta=null,value=null;
+  if(!b)status=STATUSES.UNCOUNTED;
+  else if(!a)status=STATUSES.UNKNOWN;
+  else if(a.unit!==b.unit)status=STATUSES.UNIT;
+  else if(b.qty===null)status=STATUSES.UNCOUNTED;
+  else{delta=b.qty-a.qty;status=delta===0n?STATUSES.MATCH:delta<0n?STATUSES.SHORT:STATUSES.OVER;
+   if(a.cost!==null){value=delta*a.cost;knownValue+=value;valued++}else unvalued++;
+  }
+  counts[status]++;
+  lines.push({sku:(a||b).sku,emplacement:(a||b).location,unite_theorique:a?.unit??'',unite_physique:b?.unit??'',theorique:a?formatScaled(a.qty):'',physique:b?formatScaled(b.qty):'',ecart:formatScaled(delta),statut:status,ecart_valeur_fcfa:formatScaled(value)});
+ }
+ return {lines,summary:{total:lines.length,counts,valorisation_connue_fcfa:formatScaled(knownValue),lignes_valorisees:valued,lignes_comparables_sans_cout:unvalued,lignes_non_comparables:counts.NON_COMPTE+counts.HORS_REFERENTIEL+counts.UNITE_INCOMPATIBLE,...auditSummary(lines)},transfers:transferHypotheses(lines)}
+}
+function quote(s){return '"'+String(s??'').replace(/"/g,'""')+'"'}
+const textCell=s=>quote(/^[\s\uFEFF]*[=+\-@]/.test(String(s??''))?"'"+s:s);
+function exportCSV(lines){
+ const keys=['sku','emplacement','unite_theorique','unite_physique','theorique','physique','ecart','statut','ecart_valeur_fcfa'];
+ const numbers=new Set(['theorique','physique','ecart','ecart_valeur_fcfa']);
+ return '\uFEFF'+keys.join(';')+'\r\n'+lines.map(r=>keys.map(k=>numbers.has(k)&&/^(?:-?\d+(?:\.\d{1,3})?)?$/.test(String(r[k]??''))?quote(r[k]):textCell(r[k])).join(';')).join('\r\n')+'\r\n'
+}
+function reconcileCSV(a,b,delimiter=';'){
+ const required=['sku','emplacement','unite','quantite'];return reconcile(parseCSV(a,delimiter,required),parseCSV(b,delimiter,required))
+}
+
+// Explicit import mapping and audit tools. No inferred or automatic stock corrections.
+const REQUIRED_FIELDS=Object.freeze(['sku','emplacement','unite','quantite']);
+function inspectCSV(text,delimiter=';'){
+ return parseCSV(text,delimiter,[],true);
+}
+function mappedRows(text,delimiter=';',mapping={},isTheoretical=false){
+ const {headers,records}=inspectCSV(text,delimiter);
+ const fields=[...REQUIRED_FIELDS,...(isTheoretical?['cout_unitaire_fcfa']:[])];
+ const canonical=Object.fromEntries(fields.map(f=>[f,Object.hasOwn(mapping,f)?mapping[f]:headers.includes(f)?f:'']));
+ if(REQUIRED_FIELDS.some(f=>!canonical[f]))throw Error('Associez les quatre colonnes obligatoires.');
+ const selected=Object.values(canonical).filter(Boolean);
+ if(selected.some(h=>!headers.includes(h))||new Set(selected).size!==selected.length)throw Error('Colonnes absentes ou utilisées deux fois.');
+ return records.map(r=>Object.fromEntries(fields.map(f=>[f,canonical[f]?r[canonical[f]]:''])));
+}
+const signedScaled=s=>{if(!/^-?\d+(?:\.\d{1,3})?$/.test(s))throw Error('Valeur interne invalide.');const [i,f='']=s.replace(/^-/, '').split('.');return (s.startsWith('-')?-1n:1n)*(BigInt(i)*1000n+BigInt(f.padEnd(3,'0')))};
+function auditSummary(lines){
+ let shortage=0n,surplus=0n,theoretical=0,comparable=0;const locations=new Map();
+ for(const l of lines){
+  const ref=l.theorique!=='';const comp=l.ecart!=='';if(ref)theoretical++;if(comp)comparable++;
+  let group=locations.get(l.emplacement);if(!group){group={emplacement:l.emplacement,referentiel:0,comparables:0,manquants:0,excedents:0,autres:0,pertes:0n,gains:0n};locations.set(l.emplacement,group)}
+  if(ref)group.referentiel++;if(comp)group.comparables++;
+  if(l.statut===STATUSES.SHORT)group.manquants++;else if(l.statut===STATUSES.OVER)group.excedents++;else if(l.statut!==STATUSES.MATCH)group.autres++;
+  if(l.ecart_valeur_fcfa!==''){const n=signedScaled(l.ecart_valeur_fcfa);if(n<0n){shortage-=n;group.pertes-=n}else{surplus+=n;group.gains+=n}}
+ }
+ const top=lines.filter(l=>l.ecart_valeur_fcfa!==''&&l.ecart_valeur_fcfa!=='0').sort((a,b)=>{
+  const x=signedScaled(a.ecart_valeur_fcfa),y=signedScaled(b.ecart_valeur_fcfa),aa=x<0n?-x:x,bb=y<0n?-y:y;return aa===bb?0:aa>bb?-1:1
+ }).slice(0,10);
+ return {lignes_referentiel:theoretical,lignes_comparables:comparable,couverture_pct:theoretical?Math.round(comparable*10000/theoretical)/100:null,manquants_connus_fcfa:formatScaled(shortage),excedents_connus_fcfa:formatScaled(surplus),ecarts_bruts_connus_fcfa:formatScaled(shortage+surplus),par_emplacement:[...locations.values()].map(g=>({...g,pertes:formatScaled(g.pertes),gains:formatScaled(g.gains)})),priorites_valorisees:top};
+}
+function transferHypotheses(lines){
+ const groups=new Map();
+ for(const l of lines){
+  if(![STATUSES.SHORT,STATUSES.OVER].includes(l.statut))continue;
+  const abs=l.ecart.replace(/^-/,'');const k=JSON.stringify([l.sku,l.unite_theorique,abs]);let g=groups.get(k);
+  if(!g){g={sku:l.sku,unite:l.unite_theorique,quantite:abs,origines:[],destinations:[]};groups.set(k,g)}
+  (l.statut===STATUSES.SHORT?g.origines:g.destinations).push(l.emplacement)
+ }
+ return [...groups.values()].filter(g=>g.origines.length&&g.destinations.length).map(g=>({...g,statut:g.origines.length===1&&g.destinations.length===1?'HYPOTHESE_UNIQUE':'AMBIGUE'}));
+}
+function exportRows(fields,rows,numbers=[]){
+ const n=new Set(numbers);
+ return '\uFEFF'+fields.join(';')+'\r\n'+rows.map(r=>fields.map(k=>n.has(k)&&/^(?:-?\d+(?:\.\d{1,3})?)?$/.test(String(r[k]??''))?quote(r[k]):textCell(r[k])).join(';')).join('\r\n')+'\r\n'
+}
+function safeWorksheetIdentities(rows){
+ if(rows.some(r=>['sku','emplacement','unite'].some(k=>/^[\s\uFEFF]*[=+\-@]/.test(String(r[k]??'')))))throw Error('Identifiant commençant par un caractère de formule : export de fiche refusé pour préserver les identifiants.');return rows;
+}
+function blindCountCSV(theoretical,location=''){
+ const t=validated(theoretical,'Stock théorique');
+ return exportRows(REQUIRED_FIELDS,safeWorksheetIdentities([...t.values()].filter(x=>!location||x.location===location).map(x=>({sku:x.sku,emplacement:x.location,unite:x.unit,quantite:''}))),['quantite']);
+}
+function recountCSV(lines,location=''){
+ return exportRows(REQUIRED_FIELDS,safeWorksheetIdentities(lines.filter(l=>l.statut!==STATUSES.MATCH&&(!location||l.emplacement===location)).map(l=>({sku:l.sku,emplacement:l.emplacement,unite:l.unite_theorique||l.unite_physique,quantite:''}))),['quantite']);
+}
+function proposalsCSV(lines){
+ return exportRows(['sku','emplacement','unite','ecart_propose','statut','decision_superviseur','motif'],lines.filter(l=>[STATUSES.SHORT,STATUSES.OVER].includes(l.statut)).map(l=>({sku:l.sku,emplacement:l.emplacement,unite:l.unite_theorique,ecart_propose:l.ecart,statut:'A_VALIDER',decision_superviseur:'',motif:''})),['ecart_propose']);
+}
+function cutoffStatus(snapshot,count){
+ const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+ if((snapshot&&!valid(snapshot))||(count&&!valid(count)))throw Error('Date invalide.');
+ if(!snapshot||!count)return 'DATES_NON_RENSEIGNEES';
+ return snapshot===count?'MEME_JOUR_HEURES_NON_VERIFIEES':'DATES_DIFFERENTES_MOUVEMENTS_A_RAPPROCHER';
+}
+async function sha256Bytes(bytes){
+ if(!globalThis.crypto?.subtle)throw Error('SHA-256 indisponible dans ce navigateur.');
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+const DEMO={"theoretical":"sku;emplacement;unite;quantite;cout_unitaire_fcfa\nSH-001;A1;piece;63;1500\nSH-002;A1;piece;12;2500\nSH-003;B2;litre;2,500;4000\nSH-004;B2;piece;4;800\nSH-005;C1;piece;8;\nSH-006;C1;carton;5;12000\n","physical":"sku;emplacement;unite;quantite\nSH-001;A1;piece;58\nSH-002;A1;piece;12\nSH-003;B2;litre;3,125\nSH-005;C1;piece;10\nSH-006;C1;piece;5\nSH-007;C3;piece;2\n"};
+const $=id=>document.getElementById(id);let result=null,source='none',page=0,revision=0,manifestData=null,maps={theoretical:{},physical:{}};const PAGE=200;
+const labels={CONFORME:'Conforme',MANQUANT:'Manquant',EXCEDENT:'Excédent',NON_COMPTE:'Non compté',HORS_REFERENTIEL:'Hors référentiel',UNITE_INCOMPATIBLE:'Unité incompatible'};
+function message(text,kind=''){const e=$('message');e.textContent=text;e.className=kind}
+function clearResult(){revision++;page=0;result=null;manifestData=null;$('results').classList.add('hide');$('body').replaceChildren();$('filter').value='ALL'}
+function fileLabel(id,label){$(id).addEventListener('change',()=>{clearResult();maps[id]={};$('mappingPanel').classList.add('hide');source='files';$(label).textContent=$(id).files[0]?.name||'Aucun fichier sélectionné';message('')})}
+fileLabel('theoretical','tname');fileLabel('physical','pname');$('delimiter').addEventListener('change',()=>{clearResult();maps={theoretical:{},physical:{}};$('mappingPanel').classList.add('hide');message('Séparateur modifié. Relancez la comparaison.')});
+function metric(label,value,alert=false){let e=document.createElement('div');e.className='metric'+(alert?' alert':'');let v=document.createElement('strong'),l=document.createElement('small');v.textContent=value;l.textContent=label;e.append(v,l);return e}
+function display(r,origin){
+ result=r;source=origin;page=0;const s=r.summary;const m=$('metrics');m.replaceChildren(metric('Clés SKU / emplacement',s.total),metric('Conformes',s.counts.CONFORME),metric('Manquants',s.counts.MANQUANT,true),metric('Excédents',s.counts.EXCEDENT),metric('À vérifier (non comparables)',s.lignes_non_comparables,true),metric('Valeur nette connue (FCFA)',s.valorisation_connue_fcfa),metric('Couverture comparable',s.couverture_pct===null?'—':s.couverture_pct+' %'),metric('Manquants connus (FCFA)',s.manquants_connus_fcfa,true),metric('Excédents connus (FCFA)',s.excedents_connus_fcfa),metric('Écarts bruts connus (FCFA)',s.ecarts_bruts_connus_fcfa));
+ $('notice').textContent=s.lignes_valorisees+' ligne(s) valorisée(s) ; '+s.lignes_comparables_sans_cout+' ligne(s) comparable(s) sans coût ; '+s.lignes_non_comparables+' ligne(s) non comparable(s). Aucune correction automatique.';
+ const list=(id,items,empty)=>{const el=$(id);el.replaceChildren();if(!items.length){el.textContent=empty;return}const ul=document.createElement('ul');for(const value of items){const li=document.createElement('li');li.textContent=value;ul.append(li)}el.append(ul)};
+ list('locations',s.par_emplacement.slice(0,50).map(g=>g.emplacement+' : '+g.comparables+'/'+g.referentiel+' comparables, '+g.manquants+' manquant(s), '+g.excedents+' excédent(s), '+g.autres+' autre(s) anomalie(s)'), 'Aucun emplacement.');
+ list('top',s.priorites_valorisees.map(l=>l.sku+' / '+l.emplacement+' : '+l.ecart_valeur_fcfa+' FCFA'), 'Aucun écart valorisé non nul.');
+ list('transfers',r.transfers.slice(0,50).map(g=>g.sku+' · '+g.quantite+' '+g.unite+' · '+g.origines.join(', ')+' → '+g.destinations.join(', ')+' · '+g.statut+' (à vérifier)'), 'Aucun couple exact détecté. Ce contrôle ne prouve pas l’absence de transfert.');
+ $('cutoff').textContent='Coupure temporelle : '+cutoffStatus($('snapshotDate').value,$('countDate').value)+'. Vérifiez les mouvements et heures avant validation.';
+ $('results').classList.remove('hide');message(origin==='demo'?'Démonstration fictive chargée.':'Rapprochement terminé.','success');renderRows()
+}
+function renderRows(){
+ if(!result)return;const filtered=result.lines.filter(r=>$('filter').value!=='DIFF'||r.statut!=='CONFORME');const pages=Math.max(1,Math.ceil(filtered.length/PAGE));page=Math.min(page,pages-1);const rows=filtered.slice(page*PAGE,(page+1)*PAGE);$('tableCount').textContent='Page '+(page+1)+' / '+pages+' · '+filtered.length+' ligne(s) sur '+result.lines.length+' · export complet';$('prev').disabled=page===0;$('next').disabled=page>=pages-1;
+ const body=$('body');body.replaceChildren();const f=document.createDocumentFragment();
+ for(const r of rows){let tr=document.createElement('tr');for(const k of ['sku','emplacement','unite_theorique','unite_physique','theorique','physique','ecart','statut','ecart_valeur_fcfa']){let td=document.createElement('td');if(k==='statut'){let badge=document.createElement('span');badge.className='status '+r.statut;badge.textContent=labels[r.statut];td.append(badge)}else{td.textContent=r[k]===''?'—':r[k];if(['theorique','physique','ecart','ecart_valeur_fcfa'].includes(k))td.className='num'}tr.append(td)}f.append(tr)}
+ body.append(f)
+}
+$('filter').addEventListener('change',()=>{page=0;renderRows()});$('prev').addEventListener('click',()=>{if(page>0){page--;renderRows()}});$('next').addEventListener('click',()=>{page++;renderRows()});
+const delimiter=()=>$('delimiter').value==='tab'?'\t':$('delimiter').value;
+const options=()=>({allowBlank:$('allowBlank').checked});
+async function readInput(kind){
+ const file=$(kind).files[0];if(!file)throw Error('Sélectionnez le fichier '+kind+'.');
+ if(file.size>5_000_000)throw Error('Taille maximum : 5 Mo par fichier.');
+ const bytes=await file.arrayBuffer();return {name:file.name,bytes,text:new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+}
+function downloadFile(name,content,type='text/csv;charset=utf-8'){const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([content],{type}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+function inputRows(input,kind){return mappedRows(input.text,delimiter(),maps[kind],kind==='theoretical')}
+for(const id of ['snapshotDate','countDate','allowBlank'])$(id).addEventListener('change',()=>{clearResult();message('Paramètres modifiés. Relancez la comparaison.')});
+$('mapping').addEventListener('click',async()=>{const current=revision;try{
+ const panel=$('mappingPanel');const elements=[];
+ for(const k of ['theoretical','physical']){const input=await readInput(k);const {headers}=inspectCSV(input.text,delimiter());const container=document.createElement('div');container.className='upload';const title=document.createElement('h3');title.textContent=k==='theoretical'?'Stock théorique':'Comptage physique';container.append(title);
+ for(const f of [...REQUIRED_FIELDS,...(k==='theoretical'?['cout_unitaire_fcfa']:[])]){const label=document.createElement('label');label.textContent=f;const sel=document.createElement('select');sel.dataset.field=f;sel.setAttribute('aria-label',k+' '+f);for(const h of ['',...headers]){const o=document.createElement('option');o.value=h;o.textContent=h||'Non associé';sel.append(o)}sel.value=Object.hasOwn(maps[k],f)?maps[k][f]:headers.includes(f)?f:'';sel.addEventListener('change',()=>{maps[k][f]=sel.value;clearResult()});container.append(label,sel)}
+ elements.push(container)}
+ if(current===revision){panel.replaceChildren(...elements);panel.classList.remove('hide');message('Choisissez les colonnes puis comparez.')}
+ }catch(e){if(current===revision)message(e.message,'danger')}});
+$('blind').addEventListener('click',async()=>{const current=revision;try{const input=await readInput('theoretical');const rows=inputRows(input,'theoretical');if(current===revision)downloadFile('stockdiff-comptage-aveugle.csv',blindCountCSV(rows,$('locationBlind').value.trim()))}catch(e){if(current===revision)message(e.message,'danger')}});
+$('demo').addEventListener('click',async()=>{clearResult();const current=revision;$('theoretical').value='';$('physical').value='';$('tname').textContent='Démonstration fictive';$('pname').textContent='Démonstration fictive';$('delimiter').value=';';$('snapshotDate').value='';$('countDate').value='';maps={theoretical:{},physical:{}};$('mappingPanel').classList.add('hide');const r=reconcileCSV(DEMO.theoretical,DEMO.physical);display(r,'demo');try{const hashes=await Promise.all([DEMO.theoretical,DEMO.physical].map(x=>sha256Bytes(new TextEncoder().encode(x))));if(current===revision)manifestData={version:'0.2.0',origine:'demo',sha256:{theorique:hashes[0],physique:hashes[1]},coupure:'DATES_NON_RENSEIGNEES',date_utc:new Date().toISOString(),regles:{quantites:'milliemes exacts',correction_automatique:false}}}catch(e){if(current===revision)message(e.message,'danger')}});
+$('compare').addEventListener('click',async()=>{clearResult();const current=revision;try{$('compare').disabled=true;const [a,b]=await Promise.all([readInput('theoretical'),readInput('physical')]);if(current!==revision)return;const r=reconcile(inputRows(a,'theoretical'),inputRows(b,'physical'),options());const dates={theorique:$('snapshotDate').value,physique:$('countDate').value};const cutoff=cutoffStatus(dates.theorique,dates.physique);const manifestBase={version:'0.2.0',origine:'fichiers',fichiers:{theorique:a.name,physique:b.name},separateur:delimiter(),mapping:JSON.parse(JSON.stringify(maps)),dates,coupure:cutoff,date_utc:new Date().toISOString(),regles:{quantites:'milliemes exacts',vides_non_comptes:options().allowBlank,correction_automatique:false}};
+ let hashes;try{hashes=await Promise.all([sha256Bytes(a.bytes),sha256Bytes(b.bytes)])}catch(e){hashes=null}if(current===revision){manifestData={...manifestBase,sha256:hashes?{theorique:hashes[0],physique:hashes[1]}:null};display(r,'files');if(!hashes)message('Comparaison terminée, SHA-256 indisponible : empreintes non produites.','danger')}}catch(e){if(current===revision)message(e.message,'danger')}finally{$('compare').disabled=false}});
+$('recount').addEventListener('click',()=>{try{if(result)downloadFile('stockdiff-recomptage.csv',recountCSV(result.lines))}catch(e){message(e.message,'danger')}});
+$('proposals').addEventListener('click',()=>{if(result)downloadFile('stockdiff-propositions-a-valider.csv',proposalsCSV(result.lines))});
+$('manifest').addEventListener('click',()=>{if(!result||!manifestData){message('Le rapport d’audit n’est pas encore disponible.');return}downloadFile('stockdiff-audit.json',JSON.stringify({...manifestData,summary:result.summary,transferts:result.transfers,lines:result.lines},null,2),'application/json')});
+$('reset').addEventListener('click',()=>{clearResult();source='none';maps={theoretical:{},physical:{}};$('mappingPanel').classList.add('hide');$('snapshotDate').value='';$('countDate').value='';$('allowBlank').checked=true;for(const id of ['theoretical','physical'])$(id).value='';$('tname').textContent='Aucun fichier sélectionné';$('pname').textContent='Aucun fichier sélectionné';message('')});
+$('download').addEventListener('click',()=>{if(!result)return;const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([exportCSV(result.lines)],{type:'text/csv;charset=utf-8'}));link.download='stockdiff-rapport'+(source==='demo'?'-fictif':'')+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)});
+</script></body></html>
